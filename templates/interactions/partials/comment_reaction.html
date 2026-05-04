@@ -1,0 +1,19 @@
+{% load interaction_tags %}
+{% with comment_user_reaction=comment|get_comment_reaction:user %}
+{% with comment_counts=comment|get_comment_reaction_counts %}
+{% if comment_counts|total_reactions > 0 %}
+<span id="comment-reactions-{{ comment.pk }}" class="flex items-center gap-1">
+  {% for kind, count in comment_counts.items %}
+    {% if count > 0 %}
+      <span class="flex items-center gap-0.5 text-sm">
+        <span>{{ kind|reaction_icon }}</span>
+        <span class="text-[11px]">{{ count }}</span>
+      </span>
+    {% endif %}
+  {% endfor %}
+</span>
+{% else %}
+<span id="comment-reactions-{{ comment.pk }}"></span>
+{% endif %}
+{% endwith %}
+{% endwith %}

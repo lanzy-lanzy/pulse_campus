@@ -1,0 +1,76 @@
+{% load interaction_tags %}
+{% with user_reaction=post|user_reaction:user %}
+{% with reaction_counts=post|reaction_counts %}
+{% with total_reactions=reaction_counts|total_reactions %}
+<div id="{% if in_modal %}modal-post-stats-{{ post.pk }}{% else %}post-stats-{{ post.pk }}{% endif %}" class="cv-fb-engagement-strip" data-current-reaction="{{ user_reaction|default:'' }}" {% if force_oob %}hx-swap-oob="outerHTML"{% endif %}>
+  <div class="cv-fb-counts">
+    <div class="cv-fb-count-item cv-fb-count-action relative" x-data="{ showPicker: false, hideTimer: null }" @mouseenter="clearTimeout(hideTimer); showPicker = true" @mouseleave="hideTimer = setTimeout(() => { showPicker = false; }, 220)">
+      <button type="button"
+              class="w-full flex items-center gap-2 {% if user_reaction %}active{% endif %}"
+              aria-pressed="{% if user_reaction %}true{% else %}false{% endif %}"
+              aria-label="{% if user_reaction %}Remove {{ user_reaction }} reaction{% else %}Like this post{% endif %}"
+              hx-post="{% url 'interactions:toggle_reaction' post.pk user_reaction|default:'like' %}{% if in_modal %}?modal=1{% endif %}"
+              hx-target="#{% if in_modal %}modal-post-stats{% else %}post-stats{% endif %}-{{ post.pk }}"
+              hx-swap="outerHTML"
+              @mouseenter="clearTimeout(hideTimer); showPicker = true"
+              @mouseleave="hideTimer = setTimeout(() => { showPicker = false; }, 220)">
+        {% if user_reaction %}
+          <span class="cv-fb-inline-like active" aria-hidden="true">{{ user_reaction|reaction_icon }}</span>
+        {% elif total_reactions > 0 %}
+          <span class="cv-fb-inline-like active" aria-hidden="true">
+            {% if reaction_counts.like > 0 %}{{ "like"|reaction_icon }}{% elif reaction_counts.love > 0 %}{{ "love"|reaction_icon }}{% elif reaction_counts.care > 0 %}{{ "care"|reaction_icon }}{% elif reaction_counts.haha > 0 %}{{ "haha"|reaction_icon }}{% elif reaction_counts.wow > 0 %}{{ "wow"|reaction_icon }}{% elif reaction_counts.sad > 0 %}{{ "sad"|reaction_icon }}{% else %}{{ "angry"|reaction_icon }}{% endif %}
+          </span>
+        {% else %}
+          <span class="cv-fb-inline-like" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+          </span>
+        {% endif %}
+        <span>{{ total_reactions }}</span>
+      </button>
+
+      <div x-show="showPicker" x-cloak @mouseenter="clearTimeout(hideTimer); showPicker = true" @mouseleave="hideTimer = setTimeout(() => { showPicker = false; }, 220)" class="cv-picker cv-fb-reaction-picker absolute bottom-full left-0 z-50" style="display: none;">
+        <button type="button" class="reaction-btn cv-fb-reaction-option cv-fb-reaction-like {% if reaction_counts.like > 0 and user_reaction == 'like' %}active{% endif %}" title="Like" aria-label="Like" data-kind="like" data-icon="{{ 'like'|reaction_icon|escapejs }}" hx-post="{% url 'interactions:toggle_reaction' post.pk 'like' %}{% if in_modal %}?modal=1{% endif %}" hx-target="#{% if in_modal %}modal-post-stats{% else %}post-stats{% endif %}-{{ post.pk }}" hx-swap="outerHTML" @click="showPicker = false" onclick="previewPostReaction(this)">{{ "like"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn cv-fb-reaction-option cv-fb-reaction-love {% if reaction_counts.love > 0 and user_reaction == 'love' %}active{% endif %}" title="Love" aria-label="Love" data-kind="love" data-icon="{{ 'love'|reaction_icon|escapejs }}" hx-post="{% url 'interactions:toggle_reaction' post.pk 'love' %}{% if in_modal %}?modal=1{% endif %}" hx-target="#{% if in_modal %}modal-post-stats{% else %}post-stats{% endif %}-{{ post.pk }}" hx-swap="outerHTML" @click="showPicker = false" onclick="previewPostReaction(this)">{{ "love"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn cv-fb-reaction-option cv-fb-reaction-care {% if reaction_counts.care > 0 and user_reaction == 'care' %}active{% endif %}" title="Care" aria-label="Care" data-kind="care" data-icon="{{ 'care'|reaction_icon|escapejs }}" hx-post="{% url 'interactions:toggle_reaction' post.pk 'care' %}{% if in_modal %}?modal=1{% endif %}" hx-target="#{% if in_modal %}modal-post-stats{% else %}post-stats{% endif %}-{{ post.pk }}" hx-swap="outerHTML" @click="showPicker = false" onclick="previewPostReaction(this)">{{ "care"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn cv-fb-reaction-option cv-fb-reaction-haha {% if reaction_counts.haha > 0 and user_reaction == 'haha' %}active{% endif %}" title="Haha" aria-label="Haha" data-kind="haha" data-icon="{{ 'haha'|reaction_icon|escapejs }}" hx-post="{% url 'interactions:toggle_reaction' post.pk 'haha' %}{% if in_modal %}?modal=1{% endif %}" hx-target="#{% if in_modal %}modal-post-stats{% else %}post-stats{% endif %}-{{ post.pk }}" hx-swap="outerHTML" @click="showPicker = false" onclick="previewPostReaction(this)">{{ "haha"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn cv-fb-reaction-option cv-fb-reaction-wow {% if reaction_counts.wow > 0 and user_reaction == 'wow' %}active{% endif %}" title="Wow" aria-label="Wow" data-kind="wow" data-icon="{{ 'wow'|reaction_icon|escapejs }}" hx-post="{% url 'interactions:toggle_reaction' post.pk 'wow' %}{% if in_modal %}?modal=1{% endif %}" hx-target="#{% if in_modal %}modal-post-stats{% else %}post-stats{% endif %}-{{ post.pk }}" hx-swap="outerHTML" @click="showPicker = false" onclick="previewPostReaction(this)">{{ "wow"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn cv-fb-reaction-option cv-fb-reaction-sad {% if reaction_counts.sad > 0 and user_reaction == 'sad' %}active{% endif %}" title="Sad" aria-label="Sad" data-kind="sad" data-icon="{{ 'sad'|reaction_icon|escapejs }}" hx-post="{% url 'interactions:toggle_reaction' post.pk 'sad' %}{% if in_modal %}?modal=1{% endif %}" hx-target="#{% if in_modal %}modal-post-stats{% else %}post-stats{% endif %}-{{ post.pk }}" hx-swap="outerHTML" @click="showPicker = false" onclick="previewPostReaction(this)">{{ "sad"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn cv-fb-reaction-option cv-fb-reaction-angry {% if reaction_counts.angry > 0 and user_reaction == 'angry' %}active{% endif %}" title="Angry" aria-label="Angry" data-kind="angry" data-icon="{{ 'angry'|reaction_icon|escapejs }}" hx-post="{% url 'interactions:toggle_reaction' post.pk 'angry' %}{% if in_modal %}?modal=1{% endif %}" hx-target="#{% if in_modal %}modal-post-stats{% else %}post-stats{% endif %}-{{ post.pk }}" hx-swap="outerHTML" @click="showPicker = false" onclick="previewPostReaction(this)">{{ "angry"|reaction_icon }}</button>
+      </div>
+    </div>
+    <button type="button"
+            class="cv-fb-count-item cv-fb-count-action"
+            aria-label="View {{ post.comment_count }} comment{{ post.comment_count|pluralize }}"
+            hx-get="{% url 'posts:modal' post.pk %}"
+            hx-target="#post-modal-root"
+            hx-swap="innerHTML">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+      <span>{{ post.comment_count }}</span>
+    </button>
+    <button type="button"
+            class="cv-fb-count-item cv-fb-count-action"
+            aria-label="Share this post. {{ post.share_count }} share{{ post.share_count|pluralize }}"
+            hx-get="{% url 'posts:share' post.pk %}{% if in_modal %}?modal=1{% endif %}"
+            hx-target="#{% if in_modal %}modal-share{% else %}share{% endif %}-{{ post.pk }}"
+            hx-swap="outerHTML">
+      <span class="cv-share-icon-box" aria-hidden="true">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 17 20 12 15 7"></polyline><path d="M4 18v-2a4 4 0 0 1 4-4h12"></path></svg>
+      </span>
+      <span>{{ post.share_count }}</span>
+    </button>
+  </div>
+  {% if total_reactions > 0 %}
+  <div class="cv-fb-reaction-stack" aria-label="{{ total_reactions }} reactions">
+    {% if reaction_counts.like > 0 %}<span class="cv-reaction-badge cv-fb-stack-like z-10">{{ "like"|reaction_icon }}</span>{% endif %}
+    {% if reaction_counts.love > 0 %}<span class="cv-reaction-badge cv-fb-stack-love z-[9]">{{ "love"|reaction_icon }}</span>{% endif %}
+    {% if reaction_counts.care > 0 %}<span class="cv-reaction-badge cv-fb-stack-care z-[8]">{{ "care"|reaction_icon }}</span>{% endif %}
+    {% if reaction_counts.haha > 0 %}<span class="cv-reaction-badge cv-fb-stack-haha z-[7]">{{ "haha"|reaction_icon }}</span>{% endif %}
+    {% if reaction_counts.wow > 0 %}<span class="cv-reaction-badge cv-fb-stack-wow z-[6]">{{ "wow"|reaction_icon }}</span>{% endif %}
+    {% if reaction_counts.sad > 0 %}<span class="cv-reaction-badge cv-fb-stack-sad z-[5]">{{ "sad"|reaction_icon }}</span>{% endif %}
+    {% if reaction_counts.angry > 0 %}<span class="cv-reaction-badge cv-fb-stack-angry z-[4]">{{ "angry"|reaction_icon }}</span>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endwith %}
+{% endwith %}
+{% endwith %}

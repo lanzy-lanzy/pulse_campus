@@ -1,0 +1,16 @@
+from django.contrib.auth import views as auth_views
+from django.urls import path
+
+from . import views
+
+app_name = "accounts"
+
+urlpatterns = [
+    path("login/", auth_views.LoginView.as_view(template_name="accounts/login.html"), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("register/", views.register, name="register"),
+    path("redirect/", views.post_login_redirect, name="post_login_redirect"),
+    path("profile/", views.profile, name="profile"),
+    path("friends/<int:user_pk>/request/", views.request_friend, name="request_friend"),
+    path("friends/search/", views.search_friends, name="search_friends"),
+]

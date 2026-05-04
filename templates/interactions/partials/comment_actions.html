@@ -1,0 +1,52 @@
+{% load interaction_tags %}
+<div id="comment-actions-{{ comment.pk }}" class="flex items-center gap-3 mt-1 ml-3 text-[12px] text-[#65676b]">
+  <span>{{ comment.created_at|timesince }} ago</span>
+  <button type="button" class="hover:underline cursor-pointer font-medium" hx-get="{% url 'interactions:add_reply' comment.pk %}{% if in_modal %}?modal=1{% endif %}" hx-target="#reply-form-{{ comment.pk }}" hx-swap="innerHTML">Reply</button>
+  
+  {% with comment_user_reaction=comment|get_comment_reaction:user %}
+  <div class="relative flex items-center"
+       data-current-reaction="{{ comment_user_reaction|default:'' }}"
+       x-data="{ showPicker: false, holdTimer: null, hideTimer: null, wasLongPress: false }"
+       @mouseenter="clearTimeout(hideTimer)"
+       @mouseleave="clearTimeout(holdTimer); hideTimer = setTimeout(() => { showPicker = false; wasLongPress = false; }, 220)">
+      <button type="button" class="hover:underline cursor-pointer font-medium" 
+              aria-pressed="{% if comment_user_reaction %}true{% else %}false{% endif %}"
+              @mousedown="wasLongPress = false; holdTimer = setTimeout(() => { showPicker = true; wasLongPress = true; }, 400)"
+              @mouseup="clearTimeout(holdTimer)"
+              @touchstart="wasLongPress = false; holdTimer = setTimeout(() => { showPicker = true; wasLongPress = true; }, 400)"
+              @touchend="clearTimeout(holdTimer)"
+              @click="if (!wasLongPress && !showPicker) { htmx.ajax('POST', '{% url 'interactions:toggle_comment_reaction' comment.pk comment_user_reaction|default:'like' %}', {target: '#comment-actions-{{ comment.pk }}', swap: 'outerHTML', source: $el}) }"
+              @mouseenter="clearTimeout(hideTimer); holdTimer = setTimeout(() => { showPicker = true; }, 250)">
+        {% if comment_user_reaction %}
+          {{ comment_user_reaction|reaction_icon }}
+        {% else %}
+          Like
+        {% endif %}
+      </button>
+      <div x-show="showPicker" x-transition class="cv-picker absolute bottom-full left-0 z-50" @mouseenter="clearTimeout(hideTimer)" @mouseleave="hideTimer = setTimeout(() => { showPicker = false; wasLongPress = false; }, 220)" x-cloak>
+        <button type="button" class="reaction-btn text-lg" aria-label="Like" hx-post="{% url 'interactions:toggle_comment_reaction' comment.pk 'like' %}" hx-target="#comment-actions-{{ comment.pk }}" hx-swap="outerHTML" @click.stop="showPicker = false">{{ "like"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn text-lg" aria-label="Love" hx-post="{% url 'interactions:toggle_comment_reaction' comment.pk 'love' %}" hx-target="#comment-actions-{{ comment.pk }}" hx-swap="outerHTML" @click.stop="showPicker = false">{{ "love"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn text-lg" aria-label="Wow" hx-post="{% url 'interactions:toggle_comment_reaction' comment.pk 'wow' %}" hx-target="#comment-actions-{{ comment.pk }}" hx-swap="outerHTML" @click.stop="showPicker = false">{{ "wow"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn text-lg" aria-label="Sad" hx-post="{% url 'interactions:toggle_comment_reaction' comment.pk 'sad' %}" hx-target="#comment-actions-{{ comment.pk }}" hx-swap="outerHTML" @click.stop="showPicker = false">{{ "sad"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn text-lg" aria-label="Angry" hx-post="{% url 'interactions:toggle_comment_reaction' comment.pk 'angry' %}" hx-target="#comment-actions-{{ comment.pk }}" hx-swap="outerHTML" @click.stop="showPicker = false">{{ "angry"|reaction_icon }}</button>
+        <button type="button" class="reaction-btn text-lg" aria-label="Haha" hx-post="{% url 'interactions:toggle_comment_reaction' comment.pk 'haha' %}" hx-target="#comment-actions-{{ comment.pk }}" hx-swap="outerHTML" @click.stop="showPicker = false">{{ "haha"|reaction_icon }}</button>
+      </div>
+  </div>
+  {% endwith %}
+
+  {% with comment_counts=comment|get_comment_reaction_counts %}
+  {% if comment_counts|total_reactions > 0 %}
+    <span class="flex items-center gap-1">
+      {% for kind, count in comment_counts.items %}
+        {% if count > 0 %}
+          <span class="flex items-center gap-0.5 text-sm">
+            <span>{{ kind|reaction_icon }}</span>
+            <span class="text-[11px]">{{ count }}</span>
+          </span>
+        {% endif %}
+      {% endfor %}
+    </span>
+  {% endif %}
+  {% endwith %}
+
+</div>
